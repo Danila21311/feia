@@ -4,10 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, Workshop, ApiError } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -25,7 +22,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, Calendar, Users } from 'lucide-react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+const thClass = 'h-9 px-2 text-left text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground';
+const tdClass = 'px-2 py-2.5 align-middle text-sm';
 
 export default function AdminWorkshops() {
   const [workshops, setWorkshops] = useState<Workshop[]>([]);
@@ -58,7 +59,7 @@ export default function AdminWorkshops() {
 
     try {
       await api.deleteWorkshop(deleteId);
-      setWorkshops(workshops.filter(w => w.id !== deleteId));
+      setWorkshops(workshops.filter((w) => w.id !== deleteId));
       toast({
         title: 'Успешно',
         description: 'Мастер-класс удален',
@@ -78,141 +79,130 @@ export default function AdminWorkshops() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-foreground/30" />
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border/50 pb-5">
         <div>
           <h1 className="text-2xl md:text-3xl font-serif font-semibold text-foreground">Мастер-классы</h1>
-          <p className="text-muted-foreground mt-1">Управление расписанием мастер-классов</p>
+          <p className="text-sm text-muted-foreground mt-1">Расписание</p>
         </div>
-        <Button asChild className="self-start sm:self-auto">
-          <Link href="/admin/workshops/new">
-            <Plus className="w-4 h-4 mr-2" />
+        <Button asChild variant="outline" size="sm" className="self-start sm:self-auto shrink-0 border-border/60 text-xs uppercase tracking-wide">
+          <Link href="/admin/workshops/new" className="inline-flex items-center gap-2">
+            <Plus className="w-4 h-4 text-muted-foreground" />
             Добавить мастер-класс
           </Link>
         </Button>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          {/* Desktop Table */}
-          <div className="hidden md:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Название</TableHead>
-                  <TableHead>Дата и время</TableHead>
-                  <TableHead>Формат</TableHead>
-                  <TableHead>Участники</TableHead>
-                  <TableHead>Цена</TableHead>
-                  <TableHead className="text-right">Действия</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {workshops.map((workshop) => (
-                  <TableRow key={workshop.id}>
-                    <TableCell className="font-medium">
-                      <div>
-                        <p>{workshop.title}</p>
-                        <p className="text-sm text-muted-foreground">{workshop.level}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-muted-foreground" />
-                        <span>{workshop.date} • {workshop.time}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{workshop.format}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Users className="w-4 h-4 text-muted-foreground" />
-                        <span>{workshop.currentParticipants}/{workshop.maxParticipants}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>{workshop.price.toLocaleString('ru-RU')} ₽</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" asChild>
-                          <Link href={`/admin/workshops/${workshop.id}/edit`}>
-                            <Pencil className="w-4 h-4" />
-                          </Link>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => setDeleteId(workshop.id)}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {workshops.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                      Нет мастер-классов. Добавьте первый.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          {/* Mobile Cards */}
-          <div className="md:hidden divide-y divide-border">
-            {workshops.map((workshop) => (
-              <div key={workshop.id} className="p-4 space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
+      <div className="max-h-[min(68vh,620px)] overflow-y-auto overscroll-contain border-t border-border/40">
+        <div className="hidden md:block">
+          <table className="w-full caption-bottom text-sm">
+            <TableHeader className="sticky top-0 z-[1] bg-background shadow-[0_1px_0_0_hsl(var(--border)/0.5)]">
+              <TableRow className="border-b border-border/50 hover:bg-transparent">
+                <TableHead className={thClass}>Название</TableHead>
+                <TableHead className={thClass}>Дата и время</TableHead>
+                <TableHead className={thClass}>Формат</TableHead>
+                <TableHead className={thClass}>Участники</TableHead>
+                <TableHead className={thClass}>Цена</TableHead>
+                <TableHead className={cn(thClass, 'text-right w-[100px]')}>Действия</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {workshops.map((workshop) => (
+                <TableRow key={workshop.id} className="border-border/40 hover:bg-muted/20">
+                  <TableCell className={cn(tdClass, 'min-w-[180px]')}>
                     <p className="font-medium">{workshop.title}</p>
-                    <p className="text-sm text-muted-foreground">{workshop.level}</p>
-                  </div>
-                  <p className="font-semibold whitespace-nowrap">{workshop.price.toLocaleString('ru-RU')} ₽</p>
-                </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  <span>{workshop.date} • {workshop.time}</span>
-                  <span>{workshop.format}</span>
-                  <span>{workshop.currentParticipants}/{workshop.maxParticipants} чел.</span>
-                </div>
-                <div className="flex justify-end gap-1">
-                  <Button variant="ghost" size="icon" asChild>
-                    <Link href={`/admin/workshops/${workshop.id}/edit`}>
-                      <Pencil className="w-4 h-4" />
-                    </Link>
-                  </Button>
-                  <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setDeleteId(workshop.id)}>
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-            {workshops.length === 0 && (
-              <div className="p-8 text-center text-muted-foreground">
-                Нет мастер-классов. Добавьте первый.
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+                    {workshop.level ? (
+                      <p className="text-xs text-muted-foreground mt-0.5">{workshop.level}</p>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className={cn(tdClass, 'whitespace-nowrap tabular-nums')}>
+                    {workshop.date} · {workshop.time}
+                  </TableCell>
+                  <TableCell className={tdClass}>{workshop.format}</TableCell>
+                  <TableCell className={cn(tdClass, 'tabular-nums')}>
+                    {workshop.currentParticipants}/{workshop.maxParticipants}
+                  </TableCell>
+                  <TableCell className={cn(tdClass, 'tabular-nums whitespace-nowrap')}>
+                    {workshop.price.toLocaleString('ru-RU')} ₽
+                  </TableCell>
+                  <TableCell className={cn(tdClass, 'text-right')}>
+                    <div className="flex justify-end gap-0.5">
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" asChild>
+                        <Link href={`/admin/workshops/${workshop.id}/edit`}>
+                          <Pencil className="w-4 h-4" />
+                        </Link>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                        onClick={() => setDeleteId(workshop.id)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {workshops.length === 0 && (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={6} className="py-12 text-center text-sm text-muted-foreground">
+                    Нет мастер-классов. Добавьте первый.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </table>
+        </div>
 
-      {/* Delete Confirmation Dialog */}
+        <div className="md:hidden divide-y divide-border/40">
+          {workshops.map((workshop) => (
+            <div key={workshop.id} className="py-4 space-y-2">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{workshop.title}</p>
+                  {workshop.level ? <p className="text-xs text-muted-foreground">{workshop.level}</p> : null}
+                </div>
+                <p className="text-sm tabular-nums whitespace-nowrap">{workshop.price.toLocaleString('ru-RU')} ₽</p>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {workshop.date} · {workshop.time} · {workshop.format} · {workshop.currentParticipants}/
+                {workshop.maxParticipants}
+              </p>
+              <div className="flex justify-end gap-0.5 pt-1">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" asChild>
+                  <Link href={`/admin/workshops/${workshop.id}/edit`}>
+                    <Pencil className="w-4 h-4" />
+                  </Link>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground"
+                  onClick={() => setDeleteId(workshop.id)}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          ))}
+          {workshops.length === 0 && (
+            <div className="py-12 text-center text-sm text-muted-foreground">Нет мастер-классов. Добавьте первый.</div>
+          )}
+        </div>
+      </div>
+
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Удалить мастер-класс?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Это действие нельзя отменить. Мастер-класс будет удален навсегда.
-            </AlertDialogDescription>
+            <AlertDialogDescription>Действие нельзя отменить.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Отмена</AlertDialogCancel>

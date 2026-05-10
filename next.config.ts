@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  /** Уменьшенный образ и быстрый старт на Railway / Docker */
+  output: 'standalone',
   images: {
     remotePatterns: [
       {

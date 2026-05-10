@@ -1,20 +1,7 @@
 import type { Metadata } from 'next';
-import { Playfair_Display, Lato } from 'next/font/google';
 import '@/index.css';
+import { readSupabasePublicEnvRuntime } from '@/lib/supabasePublicEnv';
 import { Providers } from './providers';
-
-const playfair = Playfair_Display({
-  subsets: ['cyrillic', 'latin'],
-  variable: '--font-playfair',
-  display: 'swap',
-});
-
-const lato = Lato({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['300', '400', '700'],
-  variable: '--font-lato',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: 'Feia - Ручная керамика с душой',
@@ -29,9 +16,21 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const supabasePublic = readSupabasePublicEnvRuntime('anon-first');
+
   return (
-    <html lang="ru" className={`${playfair.variable} ${lato.variable}`}>
-      <body>
+    <html lang="ru">
+      <body className="font-sans antialiased">
+        {supabasePublic ? (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `window.__FEIA_PUBLIC_SUPABASE__=${JSON.stringify({
+                url: supabasePublic.url,
+                anonKey: supabasePublic.key,
+              })};`,
+            }}
+          />
+        ) : null}
         <Providers>{children}</Providers>
       </body>
     </html>

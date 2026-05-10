@@ -37,19 +37,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const checkAuth = useCallback(async () => {
+    /** Старт: getSession → профиль без лишнего getUser; при сбое — getMe(). */
+    const INIT_MS = 28_000;
+
     try {
-      // Timeout prevents VPN/network hangs from blocking the entire app
-      const sessionPromise = supabase.auth.getSession();
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Auth timeout')), 5000)
-      );
-      const { data: { session } } = await Promise.race([sessionPromise, timeoutPromise]);
-      if (!session) {
-        setUser(null);
-        setIsLoading(false);
-        return;
-      }
-      await fetchAndSetUser();
+      await Promise.race([
+        (async () => {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          if (!session?.user?.id || !session.user.email) {
+            setUser(null);
+            return;
+          }
+          try {
+            const user = await api.hydrateUserFromSession(session);
+            setUser(user);
+          } catch {
+            await fetchAndSetUser();
+          }
+        })(),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Auth init timeout')), INIT_MS),
+        ),
+      ]);
     } catch {
       setUser(null);
     } finally {
@@ -71,8 +82,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           skipNextAuthEvent.current = false;
           return;
         }
-        if (event === 'TOKEN_REFRESHED') {
-          await fetchAndSetUser();
+        if (event === 'TOKEN_REFRESHED' && session?.user?.email) {
+          try {
+            const user = await api.hydrateUserFromSession(session);
+            setUser(user);
+          } catch {
+            await fetchAndSetUser();
+          }
         }
       }
     );
@@ -111,12 +127,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    setUser(null);
     try {
       await api.logout();
     } catch {
-      // Ignore errors on logout
-    } finally {
-      setUser(null);
+      // сессия в UI уже сброшена
     }
   };
 

@@ -21,16 +21,8 @@ export interface CartItem extends Product {
   quantity: number;
 }
 
-export interface GiftCard {
-  id: string;
-  type: 'giftCard';
-  amount: number;
-  recipientName: string;
-  message?: string;
-  quantity: number;
-}
-
-type CartItemType = (Product & { quantity: number }) | GiftCard;
+/** Элемент корзины каталога (подарочные сертификаты оформляются отдельной заявкой, без корзины). */
+type CartItemType = Product & { quantity: number };
 
 interface StoreState {
   cart: CartItemType[];
@@ -40,7 +32,7 @@ interface StoreState {
 }
 
 type StoreAction =
-  | { type: 'ADD_TO_CART'; payload: Product | GiftCard }
+  | { type: 'ADD_TO_CART'; payload: Product }
   | { type: 'REMOVE_FROM_CART'; payload: string }
   | { type: 'UPDATE_CART_QUANTITY'; payload: { id: string; quantity: number } }
   | { type: 'CLEAR_CART' }
@@ -61,14 +53,12 @@ const initialState: StoreState = {
 function storeReducer(state: StoreState, action: StoreAction): StoreState {
   switch (action.type) {
     case 'ADD_TO_CART': {
-      const existingItem = state.cart.find(item => item.id === action.payload.id);
+      const existingItem = state.cart.find((item) => item.id === action.payload.id);
       if (existingItem) {
         return {
           ...state,
-          cart: state.cart.map(item =>
-            item.id === action.payload.id
-              ? { ...item, quantity: item.quantity + 1 }
-              : item
+          cart: state.cart.map((item) =>
+            item.id === action.payload.id ? { ...item, quantity: item.quantity + 1 } : item,
           ),
         };
       }
@@ -165,10 +155,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const savedCart = localStorage.getItem('feiaCart');
     const savedWishlist = wishlistKey ? localStorage.getItem(wishlistKey) : null;
 
+    const rawCart = savedCart ? JSON.parse(savedCart) : [];
+    const cart = Array.isArray(rawCart)
+      ? rawCart.filter(
+          (item: unknown) =>
+            item &&
+            typeof item === 'object' &&
+            'id' in item &&
+            !('type' in item && (item as { type?: string }).type === 'giftCard'),
+        )
+      : [];
+
     dispatch({
       type: 'LOAD_STATE',
       payload: {
-        cart: savedCart ? JSON.parse(savedCart) : [],
+        cart,
         wishlist: savedWishlist ? JSON.parse(savedWishlist) : [],
       },
     });
